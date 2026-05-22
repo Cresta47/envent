@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\InventoryLedger;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use App\Notifications\LowInventoryNotification;
 use Exception;
 
 class InventoryService
@@ -34,6 +36,13 @@ class InventoryService
                         $ledger->available_count -= $reserveAmount;
                         $ledger->reserved_count += $reserveAmount;
                         $ledger->save();
+
+                        // Check low inventory threshold (e.g., < 10)
+                        if ($ledger->getOriginal('available_count') >= 10 && $ledger->available_count < 10) {
+                            // Route to a generic email for purchasing department
+                            Notification::route('mail', 'purchasing@example.com')
+                                ->notify(new LowInventoryNotification($ledger));
+                        }
 
                         $remainingToReserve -= $reserveAmount;
                     }
