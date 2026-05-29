@@ -14,6 +14,18 @@ class Order extends Model
         'status' => OrderStatus::class,
     ];
 
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::created(function ($order) {
+            $order->history()->create([
+                'status' => $order->status->value ?? $order->status,
+                'notes' => 'Order created',
+            ]);
+        });
+    }
+
     public function transitionToPaid()
     {
         $this->ensureCanTransitionTo(OrderStatus::PAID, [OrderStatus::PENDING]);
