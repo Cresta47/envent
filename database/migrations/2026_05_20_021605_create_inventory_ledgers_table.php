@@ -19,6 +19,8 @@ return new class extends Migration
             $table->integer('available_count');
             $table->integer('reserved_count');
             $table->timestamps();
+
+            $table->index(['sku', 'warehouse_id']);
         });
     }
 
