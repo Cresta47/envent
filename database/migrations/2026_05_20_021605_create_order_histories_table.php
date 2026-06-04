@@ -14,8 +14,10 @@ return new class extends Migration
         Schema::create('order_histories', function (Blueprint $table) {
             $table->id();
             $table->foreignId('order_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->string('status');
             $table->text('notes')->nullable();
+            $table->text('context')->nullable();
             $table->timestamps();
         });
     }

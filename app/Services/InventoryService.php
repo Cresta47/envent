@@ -9,14 +9,13 @@ use Exception;
 
 class InventoryService
 {
-    public function reserveForOrder(Order $order)
+    public function reserveForOrder(Order $order): array
     {
-        DB::transaction(function () use ($order) {
+        return DB::transaction(function () use ($order) {
+            $allocations = [];
             $sortedItems = $order->items->sortBy('product_id');
             foreach ($sortedItems as $item) {
                 // Find all inventory ledgers for this product to reserve against
-                // For simplicity, we just lock the ledger entries for this product
-                // In a real multi-warehouse scenario, we'd pick a specific warehouse
                 $ledgers = InventoryLedger::where('product_id', $item->product_id)
                     ->lockForUpdate()
                     ->get();
@@ -36,6 +35,18 @@ class InventoryService
                         $ledger->save();
 
                         $remainingToReserve -= $reserveAmount;
+
+                        $allocations[$ledger->warehouse_id][] = [
+                            'order_item_id' => $item->id,
+                            'quantity' => $reserveAmount
+                        ];
+
+                        // Threshold Notification check
+                        if ($ledger->available_count < 10) { // e.g., low margin threshold is 10
+                            // In a real system, you'd dispatch this to a specific User or Notification route
+                            \Illuminate\Support\Facades\Notification::route('mail', 'purchasing@example.com')
+                                ->notify(new \App\Notifications\LowInventoryAlert($ledger));
+                        }
                     }
                 }
 
@@ -43,6 +54,8 @@ class InventoryService
                     throw new Exception("Insufficient inventory for product ID: {$item->product_id}");
                 }
             }
+
+            return $allocations;
         });
     }
 }
