@@ -27,6 +27,22 @@ class ProcessOrderFulfillment implements ShouldQueue
      */
     public function handle(InventoryService $service): void
     {
-        $service->reserveForOrder($this->order);
+        $allocations = $service->reserveForOrder($this->order);
+
+        foreach ($allocations as $warehouseId => $items) {
+            $fulfillment = \App\Models\Fulfillment::create([
+                'order_id' => $this->order->id,
+                'warehouse_id' => $warehouseId,
+                'status' => 'pending',
+            ]);
+
+            foreach ($items as $item) {
+                \App\Models\FulfillmentItem::create([
+                    'fulfillment_id' => $fulfillment->id,
+                    'order_item_id' => $item['order_item_id'],
+                    'quantity' => $item['quantity'],
+                ]);
+            }
+        }
     }
 }

@@ -30,6 +30,10 @@ class Order extends Model
 
     public function transitionToShipped(string $trackingId)
     {
+        if (empty(trim($trackingId))) {
+            throw new \InvalidArgumentException('A valid carrier tracking ID is required to transition to Shipped.');
+        }
+
         $this->ensureCanTransitionTo(OrderStatus::SHIPPED, [OrderStatus::PROCESSING]);
         $this->changeState(OrderStatus::SHIPPED, 'Order shipped with tracking ID: ' . $trackingId);
     }
@@ -55,12 +59,14 @@ class Order extends Model
         }
     }
 
-    private function changeState(OrderStatus $to, string $notes = null)
+    private function changeState(OrderStatus $to, string $notes = null, string $context = null)
     {
         $this->update(['status' => $to]);
         $this->history()->create([
+            'user_id' => \Illuminate\Support\Facades\Auth::id(),
             'status' => $to->value,
             'notes' => $notes,
+            'context' => $context ?? (app()->runningInConsole() ? 'worker' : 'web'),
         ]);
     }
 
