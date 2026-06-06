@@ -30,6 +30,10 @@ class Order extends Model
 
     public function transitionToShipped(string $trackingId)
     {
+        if (empty(trim($trackingId))) {
+            throw new InvalidStateException('Tracking ID cannot be empty when transitioning to Shipped');
+        }
+
         $this->ensureCanTransitionTo(OrderStatus::SHIPPED, [OrderStatus::PROCESSING]);
         $this->changeState(OrderStatus::SHIPPED, 'Order shipped with tracking ID: ' . $trackingId);
     }
@@ -61,6 +65,8 @@ class Order extends Model
         $this->history()->create([
             'status' => $to->value,
             'notes' => $notes,
+            'user_id' => auth()->id(),
+            'worker_context' => app()->runningInConsole() ? 'cli' : 'web',
         ]);
     }
 
