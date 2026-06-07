@@ -17,6 +17,8 @@ return new class extends Migration
             $table->string('status')->index();
             $table->string('idempotency_key')->nullable()->unique();
             $table->timestamps();
+
+            $table->index(['status', 'customer_id']);
         });
     }
 
