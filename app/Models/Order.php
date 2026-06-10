@@ -28,8 +28,11 @@ class Order extends Model
         $this->changeState(OrderStatus::PROCESSING, 'Order processing started');
     }
 
-    public function transitionToShipped(string $trackingId)
+    public function transitionToShipped(?string $trackingId)
     {
+        if (empty(trim((string)$trackingId))) {
+            throw new InvalidStateException('Transition to Shipped mandates a valid, non-empty carrier tracking meta-identifier.');
+        }
         $this->ensureCanTransitionTo(OrderStatus::SHIPPED, [OrderStatus::PROCESSING]);
         $this->changeState(OrderStatus::SHIPPED, 'Order shipped with tracking ID: ' . $trackingId);
     }
@@ -46,6 +49,9 @@ class Order extends Model
             throw new InvalidStateException('Cannot cancel a delivered order');
         }
         $this->changeState(OrderStatus::CANCELLED, 'Order cancelled' . ($reason ? ': ' . $reason : ''));
+
+        // Dispatch event or job for financial refunding queue.
+        \App\Jobs\ProcessRefund::dispatch($this);
     }
 
     private function ensureCanTransitionTo(OrderStatus $to, array $allowedFrom)
