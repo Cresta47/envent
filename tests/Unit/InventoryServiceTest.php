@@ -12,6 +12,7 @@ use App\Models\Warehouse;
 use App\Models\InventoryLedger;
 use App\Services\InventoryService;
 use App\Enums\OrderStatus;
+use App\Exceptions\InsufficientStockException;
 
 class InventoryServiceTest extends TestCase
 {
@@ -72,7 +73,7 @@ class InventoryServiceTest extends TestCase
 
         $service = new InventoryService();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(InsufficientStockException::class);
         $this->expectExceptionMessage("Insufficient inventory for product ID: {$product->id}");
 
         $service->reserveForOrder($order);
