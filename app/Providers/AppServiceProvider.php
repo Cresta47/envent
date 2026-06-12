@@ -23,5 +23,9 @@ class AppServiceProvider extends ServiceProvider
             \App\Events\OrderPaid::class,
             \App\Listeners\DispatchOrderFulfillmentJob::class,
         );
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\OrderCancelled::class,
+            \App\Listeners\DispatchRefundJob::class,
+        );
     }
 }
