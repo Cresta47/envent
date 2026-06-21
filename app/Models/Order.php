@@ -14,38 +14,38 @@ class Order extends Model
         'status' => OrderStatus::class,
     ];
 
-    public function transitionToPaid()
+    public function transitionToPaid(?int $userId = null, ?string $workerId = null)
     {
         $this->ensureCanTransitionTo(OrderStatus::PAID, [OrderStatus::PENDING]);
-        $this->changeState(OrderStatus::PAID, 'Order marked as paid');
+        $this->changeState(OrderStatus::PAID, 'Order marked as paid', $userId, $workerId);
 
         \App\Events\OrderPaid::dispatch($this);
     }
 
-    public function transitionToProcessing()
+    public function transitionToProcessing(?int $userId = null, ?string $workerId = null)
     {
         $this->ensureCanTransitionTo(OrderStatus::PROCESSING, [OrderStatus::PAID]);
-        $this->changeState(OrderStatus::PROCESSING, 'Order processing started');
+        $this->changeState(OrderStatus::PROCESSING, 'Order processing started', $userId, $workerId);
     }
 
-    public function transitionToShipped(string $trackingId)
+    public function transitionToShipped(string $trackingId, ?int $userId = null, ?string $workerId = null)
     {
         $this->ensureCanTransitionTo(OrderStatus::SHIPPED, [OrderStatus::PROCESSING]);
-        $this->changeState(OrderStatus::SHIPPED, 'Order shipped with tracking ID: ' . $trackingId);
+        $this->changeState(OrderStatus::SHIPPED, 'Order shipped with tracking ID: ' . $trackingId, $userId, $workerId);
     }
 
-    public function transitionToDelivered()
+    public function transitionToDelivered(?int $userId = null, ?string $workerId = null)
     {
         $this->ensureCanTransitionTo(OrderStatus::DELIVERED, [OrderStatus::SHIPPED]);
-        $this->changeState(OrderStatus::DELIVERED, 'Order delivered');
+        $this->changeState(OrderStatus::DELIVERED, 'Order delivered', $userId, $workerId);
     }
 
-    public function transitionToCancelled(string $reason = null)
+    public function transitionToCancelled(string $reason = null, ?int $userId = null, ?string $workerId = null)
     {
         if ($this->status === OrderStatus::DELIVERED) {
             throw new InvalidStateException('Cannot cancel a delivered order');
         }
-        $this->changeState(OrderStatus::CANCELLED, 'Order cancelled' . ($reason ? ': ' . $reason : ''));
+        $this->changeState(OrderStatus::CANCELLED, 'Order cancelled' . ($reason ? ': ' . $reason : ''), $userId, $workerId);
     }
 
     private function ensureCanTransitionTo(OrderStatus $to, array $allowedFrom)
@@ -55,12 +55,14 @@ class Order extends Model
         }
     }
 
-    private function changeState(OrderStatus $to, string $notes = null)
+    private function changeState(OrderStatus $to, string $notes = null, ?int $userId = null, ?string $workerId = null)
     {
         $this->update(['status' => $to]);
         $this->history()->create([
             'status' => $to->value,
             'notes' => $notes,
+            'user_id' => $userId ?? \Illuminate\Support\Facades\Auth::id(),
+            'worker_id' => $workerId,
         ]);
     }
 
