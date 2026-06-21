@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\InventoryLedger;
+use App\Models\FulfillmentRecord;
 use Illuminate\Support\Facades\DB;
 use Exception;
 
@@ -34,6 +35,13 @@ class InventoryService
                         $ledger->available_count -= $reserveAmount;
                         $ledger->reserved_count += $reserveAmount;
                         $ledger->save();
+
+                        FulfillmentRecord::create([
+                            'order_item_id' => $item->id,
+                            'warehouse_id' => $ledger->warehouse_id,
+                            'quantity' => $reserveAmount,
+                            'status' => 'Pending',
+                        ]);
 
                         $remainingToReserve -= $reserveAmount;
                     }
