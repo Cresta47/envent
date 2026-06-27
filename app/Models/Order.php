@@ -58,9 +58,21 @@ class Order extends Model
     private function changeState(OrderStatus $to, string $notes = null)
     {
         $this->update(['status' => $to]);
+
+        $userId = auth()->id();
+        $context = null;
+
+        if (!$userId && app()->runningInConsole()) {
+            $context = 'System Worker / CLI';
+        } elseif (request()->routeIs('webhooks.*')) {
+            $context = 'Webhook / External API';
+        }
+
         $this->history()->create([
+            'user_id' => $userId,
             'status' => $to->value,
             'notes' => $notes,
+            'context' => $context,
         ]);
     }
 

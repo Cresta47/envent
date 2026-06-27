@@ -6,5 +6,5 @@ use Illuminate\Database\Eloquent\Model;
 
 class OrderHistory extends Model
 {
-    protected $fillable = ['order_id', 'status', 'notes'];
+    protected $fillable = ['order_id', 'user_id', 'status', 'notes', 'context'];
 }

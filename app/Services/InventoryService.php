@@ -14,10 +14,8 @@ class InventoryService
         DB::transaction(function () use ($order) {
             $sortedItems = $order->items->sortBy('product_id');
             foreach ($sortedItems as $item) {
-                // Find all inventory ledgers for this product to reserve against
-                // For simplicity, we just lock the ledger entries for this product
-                // In a real multi-warehouse scenario, we'd pick a specific warehouse
                 $ledgers = InventoryLedger::where('product_id', $item->product_id)
+                    ->where('available_count', '>', 0)
                     ->lockForUpdate()
                     ->get();
 
@@ -34,6 +32,12 @@ class InventoryService
                         $ledger->available_count -= $reserveAmount;
                         $ledger->reserved_count += $reserveAmount;
                         $ledger->save();
+
+                        \App\Models\FulfillmentRecord::create([
+                            'order_item_id' => $item->id,
+                            'warehouse_id' => $ledger->warehouse_id,
+                            'quantity' => $reserveAmount,
+                        ]);
 
                         $remainingToReserve -= $reserveAmount;
                     }
