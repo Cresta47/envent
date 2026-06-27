@@ -21,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
     {
         \Illuminate\Support\Facades\Event::listen(
             \App\Events\OrderPaid::class,
-            \App\Listeners\DispatchOrderFulfillmentJob::class,
+            \App\Listeners\ShiftReservedInventory::class,
         );
     }
 }

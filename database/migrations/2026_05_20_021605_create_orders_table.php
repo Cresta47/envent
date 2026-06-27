@@ -14,9 +14,11 @@ return new class extends Migration
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
             $table->foreignId('customer_id')->constrained()->cascadeOnDelete();
-            $table->string('status')->index();
+            $table->string('status');
             $table->string('idempotency_key')->nullable()->unique();
             $table->timestamps();
+
+            $table->index(['status', 'customer_id']);
         });
     }
 
