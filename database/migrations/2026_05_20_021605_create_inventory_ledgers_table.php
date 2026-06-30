@@ -15,7 +15,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('product_id')->constrained()->cascadeOnDelete();
             $table->foreignId('warehouse_id')->constrained()->cascadeOnDelete();
-            $table->string('sku')->index();
+            $table->string('sku');
+            $table->index(['sku', 'warehouse_id']);
             $table->integer('available_count');
             $table->integer('reserved_count');
             $table->timestamps();
