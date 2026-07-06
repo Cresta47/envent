@@ -8,7 +8,7 @@ use Illuminate\Queue\InteractsWithQueue;
 
 use App\Jobs\ProcessOrderFulfillment;
 
-class DispatchOrderFulfillmentJob
+class ShiftReservedInventory
 {
     /**
      * Create the event listener.
